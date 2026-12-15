@@ -8,5 +8,5 @@ requests>=2.31.0,<3.0.0
 PyJWT>=2.8.0,<3.0.0
 
 # Cryptography library (required by PyJWT for RS256)
-# Updated to 42.0.8 to fix CVE-2024-26130, CVE-2023-50782, and CVE-2023-49083
-cryptography>=42.0.8,<43.0.0
+# 50.0.0 is the lowest release outside every published cryptography advisory
+cryptography>=50.0.0,<51.0.0
