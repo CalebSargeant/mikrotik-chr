@@ -41,7 +41,8 @@ aws ec2 run-instances \
 # SSH into the instance
 ssh -i your-key.pem ubuntu@<instance-public-ip>
 
-# Download and run the flash script
+# Download and run the flash script. It writes the CHR image to /dev/sda,
+# which erases whatever is on that disk.
 curl -sSL https://raw.githubusercontent.com/CalebSargeant/mikrotik-chr/main/scripts/flash.sh | sudo bash
 
 # The instance will reboot automatically
@@ -171,6 +172,7 @@ aws ec2 authorize-security-group-ingress \
    - Wait 3-5 minutes for CHR to fully boot
    - Check security group allows SSH (port 22)
    - Verify instance is running and accessible
+   - If the instance was launched without a key pair, there is no SSH login. The first-boot script polls instance metadata every 10 seconds for 10 minutes. If it finds no key, it logs `imds-ssh-key: no SSH key in instance metadata after 10 minutes, admin has no usable login`. Launch a new instance with a key pair attached.
 
 2. **CHR not getting DHCP**
    ```bash
