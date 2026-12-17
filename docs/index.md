@@ -49,6 +49,8 @@ cd mikrotik-chr
 sudo ./scripts/inject.sh
 ```
 
+`scripts/inject.sh` copies `scripts/startup.rsc` into a CHR raw image as `/rw/autorun.scr`. It takes the image path as its only argument and defaults to `chr.img`. RouterOS runs that script once on first boot and then removes it.
+
 ### Workflow Triggers & Smart Building
 - **Manual**: Workflow dispatch from GitHub Actions - trigger when you know a new MikroTik version is available
 - **Push**: Changes to `scripts/` or workflow files force rebuild automatically
