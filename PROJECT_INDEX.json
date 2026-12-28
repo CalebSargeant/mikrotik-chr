@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-11",
+  "generated": "2026-12-23",
   "summary": "Automates building pre-configured MikroTik Cloud Hosted Router (CHR) disk images for AMD64 and ARM64. A GitHub Actions workflow detects new RouterOS releases, builds multi-arch images, and publishes unified releases. A Kubernetes CronJob (Python) checks MikroTik's download page via GitHub App auth and dispatches the workflow when a new version appears. A separate Docker container handles OCI VRRP failover by updating OCI route tables when a MikroTik VRRP master transition fires.",
   "entrypoints": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "path": "scripts/validate.sh",
-      "description": "Validates the built CHR image after injection."
+      "description": "Checks the build setup: required files, script permissions, startup.rsc contents, and that no admin password is baked into the image."
     },
     {
       "path": "scripts/check-version.sh",
@@ -28,7 +28,7 @@
     },
     {
       "path": "k8s/deploy.sh",
-      "description": "Shell script that applies all Kubernetes manifests in k8s/ to deploy the version-checker CronJob."
+      "description": "Shell script that creates the version-checker Secret from GitHub App credentials, then applies the configmap, scripts ConfigMap, PVC and CronJob manifests."
     }
   ],
   "modules": [
@@ -38,7 +38,7 @@
     },
     {
       "path": "dockerfiles/oci-vrrp-failover/server.py",
-      "description": "OCI VRRP failover helper: minimal HTTP server that calls the OCI SDK to update route table next-hops when notified by RouterOS's on-master hook."
+      "description": "OCI VRRP failover helper: minimal HTTP server that shells out to the oci CLI (route-table get/update) to point route-table default routes at the local primary IP when notified by RouterOS's on-master hook."
     },
     {
       "path": "dockerfiles/oci-vrrp-failover/test_server.py",
@@ -98,17 +98,17 @@
     },
     {
       "path": "requirements.txt",
-      "description": "Top-level Python dependencies for scripts/check_routeros_version.py (requests, PyJWT)."
+      "description": "Top-level Python dependencies for scripts/check_routeros_version.py (requests, PyJWT, cryptography)."
     },
     {
       "path": "dockerfiles/oci-vrrp-failover/requirements.txt",
-      "description": "Python dependencies for the OCI VRRP failover server (oci SDK, etc.)."
+      "description": "Python dependencies for the OCI VRRP failover server: oci-cli, pinned >=3.49,<4.0, which server.py invokes."
     }
   ],
   "callgraph_highlights": [
-    "MikroTik VRRP on-master hook -> POST http://172.17.0.3:8080/promote -> server.py:promote_handler -> OCI SDK update_route_table",
+    "MikroTik VRRP on-master hook -> POST http://172.17.0.3:8080/promote -> server.py:Handler.do_POST -> FailoverHelper.promote -> _update_route_table -> oci network route-table update/get (subprocess)",
     "Kubernetes CronJob -> check_routeros_version.py:main -> RouterOSVersionChecker.run -> get_latest_routeros_version + get_current_version -> generate_jwt -> get_installation_token -> trigger_workflow (build-chr.yml dispatch)",
-    "build-chr.yml check-version job -> scripts/check-version.sh; build jobs -> scripts/inject.sh + scripts/validate.sh -> GitHub Release"
+    "build-chr.yml check-version job (inline version check, not check-version.sh) -> build-images job (mounts CHR image, copies scripts/startup.rsc to rw/autorun.scr; inject.sh and validate.sh are not called by CI) -> create-release job -> GitHub Release; flash.sh is fetched from main by the flash path"
   ],
   "hotspots": [
     {
@@ -117,7 +117,7 @@
     },
     {
       "path": "dockerfiles/oci-vrrp-failover/server.py",
-      "reason": "OCI VRRP failover path; sensitive to OCI SDK API changes and route-table OCID configuration."
+      "reason": "OCI VRRP failover path; sensitive to oci CLI command and output changes and to route-table OCID configuration."
     },
     {
       "path": ".github/workflows/build-chr.yml",
